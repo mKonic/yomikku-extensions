@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -149,13 +150,22 @@ abstract class NovelFire(
         return data.mapNotNull { element ->
             val row = element.jsonObject
             val number = row["n_sort"]?.jsonPrimitive?.content?.toFloatOrNull() ?: return@mapNotNull null
-            val title = (row["title"] ?: row["slug"])?.jsonPrimitive?.content.orEmpty()
+            val numberText = number.toString().removeSuffix(".0")
+            // A chapter with an empty title has a slug of just "chapter-<n>"
+            val raw = row["title"]?.jsonPrimitive?.contentOrNull?.trim()?.ifEmpty { null }
+                ?: row["slug"]?.jsonPrimitive?.contentOrNull.orEmpty().replace(SLUG_NUMBER, "").trim()
+            val title = Jsoup.parse(raw).text().replace(ZERO_WIDTH, "").trim()
             SChapter.create().apply {
-                url = "${manga.url}/chapter-${number.toString().removeSuffix(".0")}"
-                name = Jsoup.parse(title).text().replace(ZERO_WIDTH, "").trim()
+                url = "${manga.url}/chapter-$numberText"
+                name = when {
+                    title.isEmpty() -> "Chapter $numberText"
+                    CHAPTER_PREFIX.containsMatchIn(title) ||
+                        (title.startsWith(numberText) && title.getOrNull(numberText.length)?.isDigit() != true) -> title
+                    else -> "Chapter $numberText $title"
+                }
                 chapter_number = number
             }
-        }.sortedByDescending { it.chapter_number }
+        }.distinctBy { it.url }.sortedByDescending { it.chapter_number }
     }
 
     override fun chapterListParse(response: Response) = throw UnsupportedOperationException()
@@ -171,7 +181,14 @@ abstract class NovelFire(
             }
         }
         val content = document.selectFirst("#content") ?: throw Exception("Chapter text not found, try again")
-        content.select("script, style, ins, noscript, iframe").remove()
+        // Some dead chapter URLs answer 200 with a notice in the content box
+        if (content.text().length < NOTICE_MAX_LENGTH && DEAD_NOTICE.containsMatchIn(content.text())) {
+            throw Exception("Chapter not found on Novel Fire")
+        }
+        // Ad frames, placeholder paragraphs and site UI injected into the body
+        content.select(
+            "script, style, ins, noscript, iframe, object, embed, form, button, .free-support-top, .nf-ads, [id^=pf-]",
+        ).remove()
         // The site slips made-up elements (<nf...>) carrying watermark text into chapters.
         content.getAllElements().filter { it.normalName().startsWith("nf") }.forEach { it.remove() }
         return content.html().replace("&nbsp;", " ")
@@ -213,5 +230,9 @@ abstract class NovelFire(
         )
 
         private val ZERO_WIDTH = Regex("[\\u200B-\\u200D\\uFEFF]")
+        private val SLUG_NUMBER = Regex("^chapter-[\\d.]+-?", RegexOption.IGNORE_CASE)
+        private val CHAPTER_PREFIX = Regex("^(chapter|ch\\.?)\\s*\\d+", RegexOption.IGNORE_CASE)
+        private val DEAD_NOTICE = Regex("Some novel pages moved|Page Not Found 404|Chapter not found", RegexOption.IGNORE_CASE)
+        private const val NOTICE_MAX_LENGTH = 500
     }
 }
