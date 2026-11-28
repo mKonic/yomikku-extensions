@@ -2,6 +2,8 @@ package app.yomikku.extension.en.kdtnovels
 
 import app.yomikku.lib.lnfilters.LnFilters
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.POST
+import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
@@ -13,13 +15,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
-import org.jsoup.nodes.Document
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /**
@@ -35,6 +38,9 @@ class KdtNovels : HttpSource() {
     override val supportsLatest = true
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    // Cloudflare blocks requests without a browser-like language
+    override fun headersBuilder() = super.headersBuilder().set("Accept-Language", "en-US,en;q=0.9")
 
     override fun getFilterList(): FilterList = LnFilters.fromResource(javaClass, "filters.json")
 
@@ -159,9 +165,52 @@ class KdtNovels : HttpSource() {
 
     // Text
 
-    override fun chapterTextParse(response: Response): String {
-        val document = response.asJsoup()
-        val content = document.selectFirst("article.reader-content") ?: throw Exception(lockedOrMissing(document))
+    // The chapter page no longer holds the text: its script opens a reader session (a `kdt_reader` cookie, about 15
+    // minutes, kept by the cookie jar) and loads the chapter as JSON, which is what this does too.
+    @Volatile
+    private var sessionRenewAt = 0L
+
+    override suspend fun getChapterText(chapter: SChapter): String {
+        val slug = chapter.url.trim('/')
+        val chapterUrl = "$baseUrl/$slug/"
+        val readerHeaders = headersBuilder()
+            .set("Referer", chapterUrl)
+            .set("Sec-Fetch-Site", "same-origin")
+            .set("Sec-Fetch-Mode", "cors")
+            .set("Sec-Fetch-Dest", "empty")
+            .build()
+        if (System.currentTimeMillis() >= sessionRenewAt) {
+            val sessionHeaders = readerHeaders.newBuilder()
+                .set("Origin", baseUrl)
+                .set("x-kdt-reader-bootstrap", "1")
+                .build()
+            client.newCall(POST("$baseUrl/api/reader/session/", sessionHeaders)).awaitSuccess().close()
+            sessionRenewAt = System.currentTimeMillis() + SESSION_MS
+        }
+        val request = GET("$baseUrl/api/reader/chapter/$slug/", readerHeaders.newBuilder().set("Accept", "application/json").build())
+        val data = client.newCall(request).await().use { response ->
+            val body = runCatching { json.parseToJsonElement(response.body.string()) as? JsonObject }.getOrNull()
+            if (!response.isSuccessful) {
+                sessionRenewAt = 0L
+                throw Exception(body?.string("message") ?: "HTTP error ${response.code}")
+            }
+            body ?: throw Exception("No chapter text found")
+        }
+        if (data["read_limit"]?.jsonPrimitive?.booleanOrNull == true) {
+            throw Exception(
+                data.string("read_limit_message")
+                    ?: "KDT Novels limits how many chapters you can read. Sign in on the site to read more.",
+            )
+        }
+        // No text for locked chapters
+        val html = data.string("content_html")
+            ?: throw Exception("This chapter is locked. Unlock it on KDT Novels to read it.")
+        return cleanText(Jsoup.parseBodyFragment(html, chapterUrl).body())
+    }
+
+    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+
+    private fun cleanText(content: Element): String {
         content.select("script, style, noscript").remove()
         // Illustrations are placeholders the site's script swaps for images.
         content.select(".kdt-ilus[data-ilus]").forEach { placeholder ->
@@ -171,14 +220,8 @@ class KdtNovels : HttpSource() {
         return content.html()
     }
 
-    private fun lockedOrMissing(document: Document) =
-        if (document.select("main h2").text().contains("This chapter is locked")) {
-            "This chapter is locked. Unlock it on KDT Novels to read it."
-        } else {
-            "No chapter text found"
-        }
-
     companion object {
+        private const val SESSION_MS = 10 * 60 * 1000L
         private val FLIGHT_PUSH = Regex("""self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")]\)""")
     }
 }
