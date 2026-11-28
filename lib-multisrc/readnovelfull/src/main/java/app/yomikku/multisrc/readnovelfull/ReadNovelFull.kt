@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.Jsoup
@@ -147,7 +148,11 @@ abstract class ReadNovelFull(
         val next = currentPage(response) + 1
         val hasNext = !singlePage && (
             document.selectFirst(".pagination li.next:not(.disabled) a") != null ||
-                document.select(".pages a[href]").any { it.attr("href").trimEnd('/').endsWith("/$next") }
+                // Listings page as a path (/2), searches as a query (?keyword=x&page=2).
+                document.select(".pages a[href]").any { link ->
+                    val href = link.absUrl("href").toHttpUrlOrNull() ?: return@any false
+                    href.queryParameter("page") == "$next" || href.encodedPath.trimEnd('/').endsWith("/$next")
+                }
             )
         return MangasPage(novels, hasNext)
     }
