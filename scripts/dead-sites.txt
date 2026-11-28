@@ -22,7 +22,7 @@ madara/salmonlatte  # Cloudflare 525, origin down
 madara/traducciones  # 404 on the listing
 madara/wooksteahouse  # domain redirects to a spam page
 madara/wordexcerpt  # no longer Madara
-madara/bailiantales  # custom "jormuntl" theme, not Madara (no listing cards, no chapter endpoint)
+madara/bailiantales  # own "jormuntl" theme now: ported standalone as src/en/bailiantales
 madara/zetroTL  # "Zetro is moving" page
 lightnovelwp/arcane  # redirects to noveldex.io, a different site
 lightnovelwp/freekolnovel  # redirects to kolnovel, which has its own extension
@@ -43,7 +43,7 @@ readnovelfull/lightnovelplus  # rebuilt as a different app the theme no longer m
 readnovelfull/novelbin  # domain does not resolve (SERVFAIL on public resolvers)
 fictioneer/daoistquest  # no longer Fictioneer (404 on the listing)
 fictioneer/lilyonthevalley  # connection fails
-fictioneer/penguinsquad  # no longer Fictioneer
+fictioneer/penguinsquad  # Next.js now: ported standalone as src/en/penguinsquad
 fictioneer/prizmatranslation  # domain expired
 fictioneer/cherrymistcafe  # no longer Fictioneer
 mtlnovel/mtlnovel  # mtlnovels.com is parked (ad-click redirects) on every language host

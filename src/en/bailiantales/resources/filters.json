@@ -1,0 +1,195 @@
+{
+  "sort": {
+    "label": "Sort By",
+    "value": "date",
+    "options": [
+      {
+        "label": "Recently Added",
+        "value": "date"
+      },
+      {
+        "label": "Recently Updated",
+        "value": "updated"
+      },
+      {
+        "label": "Highest Rated",
+        "value": "rating"
+      },
+      {
+        "label": "Most Chapters",
+        "value": "chapters"
+      },
+      {
+        "label": "A-Z",
+        "value": "title"
+      }
+    ],
+    "type": "Picker"
+  },
+  "status": {
+    "label": "Status",
+    "value": "",
+    "options": [
+      {
+        "label": "All",
+        "value": ""
+      },
+      {
+        "label": "Ongoing",
+        "value": "ongoing"
+      },
+      {
+        "label": "Completed",
+        "value": "completed"
+      },
+      {
+        "label": "Hiatus",
+        "value": "hiatus"
+      }
+    ],
+    "type": "Picker"
+  },
+  "genres": {
+    "label": "Genres",
+    "value": [],
+    "options": [
+      {
+        "label": "ABO",
+        "value": "abo"
+      },
+      {
+        "label": "Action",
+        "value": "action"
+      },
+      {
+        "label": "Adult",
+        "value": "adult"
+      },
+      {
+        "label": "Adventure",
+        "value": "adventure"
+      },
+      {
+        "label": "BL",
+        "value": "bl"
+      },
+      {
+        "label": "Comedy",
+        "value": "comedy"
+      },
+      {
+        "label": "Cultivation",
+        "value": "cultivation"
+      },
+      {
+        "label": "Drama",
+        "value": "drama"
+      },
+      {
+        "label": "Fantasy",
+        "value": "fantasy"
+      },
+      {
+        "label": "Game",
+        "value": "game"
+      },
+      {
+        "label": "Historical",
+        "value": "historical"
+      },
+      {
+        "label": "Horror",
+        "value": "horror"
+      },
+      {
+        "label": "Martial Arts",
+        "value": "martial-arts"
+      },
+      {
+        "label": "Mature",
+        "value": "mature"
+      },
+      {
+        "label": "Mecha",
+        "value": "mecha"
+      },
+      {
+        "label": "Modern Day",
+        "value": "modern-day"
+      },
+      {
+        "label": "Mystery",
+        "value": "mystery"
+      },
+      {
+        "label": "Reincarnation",
+        "value": "reincarnation"
+      },
+      {
+        "label": "Romance",
+        "value": "romance"
+      },
+      {
+        "label": "School Life",
+        "value": "school-life"
+      },
+      {
+        "label": "Sci-Fi",
+        "value": "sci-fi"
+      },
+      {
+        "label": "Shoujo Ai",
+        "value": "shoujo-ai"
+      },
+      {
+        "label": "Slice of Life",
+        "value": "slice-of-life"
+      },
+      {
+        "label": "Smut",
+        "value": "smut"
+      },
+      {
+        "label": "Supernatural",
+        "value": "supernatural"
+      },
+      {
+        "label": "System",
+        "value": "system"
+      },
+      {
+        "label": "Tragedy",
+        "value": "tragedy"
+      },
+      {
+        "label": "Transmigration",
+        "value": "transmigration"
+      },
+      {
+        "label": "Virtual Reality",
+        "value": "virtual-reality"
+      },
+      {
+        "label": "Wuxia",
+        "value": "wuxia"
+      },
+      {
+        "label": "Xianxia",
+        "value": "xianxia"
+      },
+      {
+        "label": "Xuanhuan",
+        "value": "xuanhuan"
+      },
+      {
+        "label": "Yaoi",
+        "value": "yaoi"
+      },
+      {
+        "label": "Yuri",
+        "value": "yuri"
+      }
+    ],
+    "type": "Checkbox"
+  }
+}
