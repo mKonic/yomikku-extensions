@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -133,7 +132,7 @@ abstract class Ranobes(
     override fun chapterListParse(response: Response) = throw UnsupportedOperationException()
 
     private fun pageCount(document: Document): Int {
-        data(document)?.get("pages_count")?.jsonPrimitive?.int?.let { return it }
+        data(document)?.get("pages_count")?.jsonPrimitive?.content?.toIntOrNull()?.let { return it }
         return document.select(".pages a[href]").mapNotNull { PAGE_NUMBER.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
             .maxOrNull() ?: 1
     }
@@ -160,9 +159,14 @@ abstract class Ranobes(
         }
     }
 
-    private fun data(document: Document) = document.select("script").firstNotNullOfOrNull { script ->
-        script.data().substringAfter("window.__DATA__ =", "").trim().removeSuffix(";").ifEmpty { null }
-    }?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    // Newer pages embed the list in a #chapters-data element, older ones assign window.__DATA__.
+    private fun data(document: Document) = (
+        document.selectFirst("#chapters-data")?.data()?.trim()?.ifEmpty { null }
+            ?: document.selectFirst("#chapters-data")?.text()?.trim()?.ifEmpty { null }
+            ?: document.select("script").firstNotNullOfOrNull { script ->
+                script.data().substringAfter("window.__DATA__ =", "").trim().removeSuffix(";").ifEmpty { null }
+            }
+        )?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
 
     // Text
 
