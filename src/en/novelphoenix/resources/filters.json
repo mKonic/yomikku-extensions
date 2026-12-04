@@ -76,11 +76,19 @@
     },
     "language": {
       "label": "Language",
-      "value": [],
+      "value": "-1",
       "options": [
+        {
+          "label": "All",
+          "value": "-1"
+        },
         {
           "label": "Chinese Novel",
           "value": "1"
+        },
+        {
+          "label": "Korean Novel",
+          "value": "2"
         },
         {
           "label": "Japanese Novel",
@@ -91,7 +99,7 @@
           "value": "4"
         }
       ],
-      "type": "Checkbox"
+      "type": "Picker"
     },
     "genre_operator": {
       "label": "Genres (And/Or/Exclude)",

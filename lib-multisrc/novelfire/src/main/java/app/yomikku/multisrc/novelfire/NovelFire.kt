@@ -27,6 +27,11 @@ abstract class NovelFire(
     override val name: String,
     override val baseUrl: String,
     override val lang: String,
+    /**
+     * Novel Phoenix's newer advanced search: one `country_id` and a `chapter_min`/`chapter_max` range. It ignores the
+     * `country_id[]` and `totalchapter` Novel Fire still takes, and answers with an unfiltered list.
+     */
+    private val advSearchV2: Boolean = false,
 ) : HttpSource() {
 
     override val supportsLatest = true
@@ -47,7 +52,15 @@ abstract class NovelFire(
         val url = "$baseUrl/search-adv".toHttpUrl().newBuilder()
         val values = LnFilters.queryParams(filters.ifEmpty { getFilterList() })
         values.filterNot { (key, _) -> key == "sort" && sort != null }.forEach { (key, value) ->
-            url.addQueryParameter(PARAMS[key] ?: key, value)
+            when {
+                !advSearchV2 -> url.addQueryParameter(PARAMS[key] ?: key, value)
+                key == "language" -> if (value != "-1") url.addQueryParameter("country_id", value)
+                key == "chapters" -> if (value != "0") {
+                    url.addQueryParameter("chapter_min", value.substringBefore(','))
+                    value.substringAfter(',', "").ifEmpty { null }?.let { url.addQueryParameter("chapter_max", it) }
+                }
+                else -> url.addQueryParameter(PARAMS[key] ?: key, value)
+            }
         }
         if (sort != null) url.addQueryParameter("sort", sort)
         url.addQueryParameter("page", page.toString())
