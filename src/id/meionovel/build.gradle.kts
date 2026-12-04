@@ -5,7 +5,10 @@ plugins {
 yomikku {
     name = "MeioNovel"
     className = ".MeioNovel"
-    versionCode = 1
-    theme("madara")
+    versionCode = 8
     source(name = "MeioNovel", lang = "id", baseUrl = "https://meionovels.com")
+}
+
+dependencies {
+    implementation(project(":lib:lnfilters"))
 }

@@ -1,7 +1,106 @@
 {
   "filters": {
+    "sort": {
+      "label": "Urutkan",
+      "value": "populer",
+      "options": [
+        {
+          "label": "Terbaru",
+          "value": "terbaru"
+        },
+        {
+          "label": "Paling Populer",
+          "value": "populer"
+        },
+        {
+          "label": "Rating Tertinggi",
+          "value": "rating"
+        },
+        {
+          "label": "Paling Banyak Dibaca",
+          "value": "dibaca"
+        },
+        {
+          "label": "A–Z",
+          "value": "az"
+        }
+      ],
+      "type": "Picker"
+    },
+    "type": {
+      "label": "Tipe",
+      "value": "",
+      "options": [
+        {
+          "label": "Semua",
+          "value": ""
+        },
+        {
+          "label": "Light Novel Jepang",
+          "value": "light_novel_jepang"
+        },
+        {
+          "label": "Web Novel China",
+          "value": "web_novel_china"
+        },
+        {
+          "label": "Web Novel Korea",
+          "value": "web_novel_korea"
+        },
+        {
+          "label": "Web Novel Jepang",
+          "value": "web_novel_jepang"
+        },
+        {
+          "label": "Web Novel Original",
+          "value": "web_novel_original"
+        }
+      ],
+      "type": "Picker"
+    },
+    "status": {
+      "label": "Status",
+      "value": "",
+      "options": [
+        {
+          "label": "Semua",
+          "value": ""
+        },
+        {
+          "label": "Berjalan",
+          "value": "ongoing"
+        },
+        {
+          "label": "Tamat",
+          "value": "completed"
+        },
+        {
+          "label": "Hiatus",
+          "value": "hiatus"
+        },
+        {
+          "label": "Dihentikan",
+          "value": "dropped"
+        }
+      ],
+      "type": "Picker"
+    },
+    "jalur": {
+      "label": "Jalur",
+      "value": "",
+      "options": [
+        {
+          "label": "Semua",
+          "value": ""
+        },
+        {
+          "label": "HTL",
+          "value": "htl"
+        }
+      ],
+      "type": "Picker"
+    },
     "genre[]": {
-      "type": "Checkbox",
       "label": "Genre",
       "value": [],
       "options": [
@@ -78,6 +177,10 @@
           "value": "mecha"
         },
         {
+          "label": "Musik",
+          "value": "musik"
+        },
+        {
           "label": "Mystery",
           "value": "mystery"
         },
@@ -122,10 +225,6 @@
           "value": "shounen"
         },
         {
-          "label": "Shounen Ai",
-          "value": "shounen-ai"
-        },
-        {
           "label": "Slice of Life",
           "value": "slice-of-life"
         },
@@ -165,108 +264,23 @@
           "label": "Yuri",
           "value": "yuri"
         }
-      ]
+      ],
+      "type": "Checkbox"
     },
     "op": {
-      "type": "Switch",
-      "label": "having all selected genres",
-      "value": false
-    },
-    "author": {
-      "type": "Text",
-      "label": "Author",
-      "value": ""
-    },
-    "artist": {
-      "type": "Text",
-      "label": "Artist",
-      "value": ""
-    },
-    "release": {
-      "type": "Text",
-      "label": "Year of Released",
-      "value": ""
-    },
-    "adult": {
-      "type": "Picker",
-      "label": "Adult content",
-      "value": "",
+      "label": "Bila memilih lebih dari satu genre",
+      "value": "dan",
       "options": [
         {
-          "label": "All",
-          "value": ""
+          "label": "Punya semua genre terpilih",
+          "value": "dan"
         },
         {
-          "label": "None adult content",
-          "value": "0"
-        },
-        {
-          "label": "Only adult content",
-          "value": "1"
+          "label": "Punya salah satu",
+          "value": "atau"
         }
-      ]
-    },
-    "status[]": {
-      "type": "Checkbox",
-      "label": "Status",
-      "value": [],
-      "options": [
-        {
-          "label": "OnGoing",
-          "value": "on-going"
-        },
-        {
-          "label": "Completed",
-          "value": "end"
-        },
-        {
-          "label": "Canceled",
-          "value": "canceled"
-        },
-        {
-          "label": "On Hold",
-          "value": "on-hold"
-        },
-        {
-          "label": "Upcoming",
-          "value": "upcoming"
-        }
-      ]
-    },
-    "m_orderby": {
-      "type": "Picker",
-      "label": "Order by",
-      "value": "",
-      "options": [
-        {
-          "label": "Relevance",
-          "value": ""
-        },
-        {
-          "label": "Latest",
-          "value": "latest"
-        },
-        {
-          "label": "A-Z",
-          "value": "alphabet"
-        },
-        {
-          "label": "Rating",
-          "value": "rating"
-        },
-        {
-          "label": "Trending",
-          "value": "trending"
-        },
-        {
-          "label": "Most Views",
-          "value": "views"
-        },
-        {
-          "label": "New",
-          "value": "new-manga"
-        }
-      ]
+      ],
+      "type": "Picker"
     }
   }
 }
