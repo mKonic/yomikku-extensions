@@ -1,8 +1,104 @@
 {
   "filters": {
-    "genre[]": {
+    "sort": {
+      "type": "Picker",
+      "label": "Sort",
+      "value": "rating-desc",
+      "options": [
+        {
+          "label": "Highest rated",
+          "value": "rating-desc"
+        },
+        {
+          "label": "Most chapters",
+          "value": "chapterCount-desc"
+        },
+        {
+          "label": "Newest first",
+          "value": "createdAt-desc"
+        },
+        {
+          "label": "Oldest first",
+          "value": "createdAt-asc"
+        },
+        {
+          "label": "Title A-Z",
+          "value": "title-asc"
+        },
+        {
+          "label": "Title Z-A",
+          "value": "title-desc"
+        }
+      ]
+    },
+    "status": {
       "type": "Checkbox",
-      "label": "Genre",
+      "label": "Status",
+      "value": [],
+      "options": [
+        {
+          "label": "Ongoing",
+          "value": "ONGOING"
+        },
+        {
+          "label": "Completed",
+          "value": "COMPLETED"
+        },
+        {
+          "label": "Hiatus",
+          "value": "HIATUS"
+        },
+        {
+          "label": "Cancelled",
+          "value": "CANCELLED"
+        }
+      ]
+    },
+    "type": {
+      "type": "Checkbox",
+      "label": "Type",
+      "value": [],
+      "options": [
+        {
+          "label": "Web novel",
+          "value": "WEB_NOVEL"
+        },
+        {
+          "label": "Light novel",
+          "value": "LIGHT_NOVEL"
+        }
+      ]
+    },
+    "origin": {
+      "type": "Checkbox",
+      "label": "Original language",
+      "value": [],
+      "options": [
+        {
+          "label": "Chinese",
+          "value": "CHINESE"
+        },
+        {
+          "label": "Korean",
+          "value": "KOREAN"
+        },
+        {
+          "label": "Japanese",
+          "value": "JAPANESE"
+        },
+        {
+          "label": "English",
+          "value": "ENGLISH"
+        },
+        {
+          "label": "Other",
+          "value": "OTHER"
+        }
+      ]
+    },
+    "genre": {
+      "type": "Checkbox",
+      "label": "Genres",
       "value": [],
       "options": [
         {
@@ -180,107 +276,6 @@
         {
           "label": "Yuri",
           "value": "yuri"
-        }
-      ]
-    },
-    "op": {
-      "type": "Switch",
-      "label": "having all selected genres",
-      "value": false
-    },
-    "author": {
-      "type": "Text",
-      "label": "Author",
-      "value": ""
-    },
-    "artist": {
-      "type": "Text",
-      "label": "Artist",
-      "value": ""
-    },
-    "release": {
-      "type": "Text",
-      "label": "Year of Released",
-      "value": ""
-    },
-    "adult": {
-      "type": "Picker",
-      "label": "Adult content",
-      "value": "",
-      "options": [
-        {
-          "label": "All",
-          "value": ""
-        },
-        {
-          "label": "None adult content",
-          "value": "0"
-        },
-        {
-          "label": "Only adult content",
-          "value": "1"
-        }
-      ]
-    },
-    "status[]": {
-      "type": "Checkbox",
-      "label": "Status",
-      "value": [],
-      "options": [
-        {
-          "label": "OnGoing",
-          "value": "on-going"
-        },
-        {
-          "label": "Completed",
-          "value": "end"
-        },
-        {
-          "label": "Canceled",
-          "value": "canceled"
-        },
-        {
-          "label": "On Hold",
-          "value": "on-hold"
-        },
-        {
-          "label": "Upcoming",
-          "value": "upcoming"
-        }
-      ]
-    },
-    "m_orderby": {
-      "type": "Picker",
-      "label": "Order by",
-      "value": "",
-      "options": [
-        {
-          "label": "Relevance",
-          "value": ""
-        },
-        {
-          "label": "Latest",
-          "value": "latest"
-        },
-        {
-          "label": "A-Z",
-          "value": "alphabet"
-        },
-        {
-          "label": "Rating",
-          "value": "rating"
-        },
-        {
-          "label": "Trending",
-          "value": "trending"
-        },
-        {
-          "label": "Most Views",
-          "value": "views"
-        },
-        {
-          "label": "New",
-          "value": "new-manga"
         }
       ]
     }

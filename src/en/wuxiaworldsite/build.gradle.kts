@@ -5,7 +5,10 @@ plugins {
 yomikku {
     name = "WuxiaWorld.Site"
     className = ".WuxiaWorldSite"
-    versionCode = 1
-    theme("madara")
+    versionCode = 8
     source(name = "WuxiaWorld.Site", lang = "en", baseUrl = "https://wuxiaworld.site")
+}
+
+dependencies {
+    implementation(project(":lib:lnfilters"))
 }
