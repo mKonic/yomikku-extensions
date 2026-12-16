@@ -3,7 +3,7 @@ plugins {
 }
 
 yomikkuTheme {
-    baseVersionCode = 6
+    baseVersionCode = 7
 }
 
 dependencies {

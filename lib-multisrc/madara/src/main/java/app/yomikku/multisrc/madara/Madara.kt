@@ -180,11 +180,11 @@ abstract class Madara(
 
     override fun chapterTextParse(response: Response): String {
         val document = response.asJsoup().checkBlocked(response, baseUrl)
-        val content = document.selectFirst(".text-left, .text-right, .entry-content, .reading-content")
-            ?: document.selectFirst(".c-blog-post > div > div:nth-child(2)")
-            ?: throw Exception("No chapter text found")
-        content.select("script, style, ins, noscript, iframe, .code-block, .adsbygoogle, .readaloud-widget").remove()
-        cleanChapterText(content, response.request.url.toString())
+        val url = response.request.url.toString()
+        val content = MadaraText.content(document) { candidate ->
+            candidate.select("script, style, ins, noscript, iframe, .code-block, .adsbygoogle, .readaloud-widget").remove()
+            cleanChapterText(candidate, url)
+        } ?: throw Exception("No chapter text found")
         content.select("img").forEach { img -> img.imageUrl()?.let { img.attr("src", it) } }
         return content.html()
     }
