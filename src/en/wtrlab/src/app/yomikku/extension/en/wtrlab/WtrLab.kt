@@ -30,6 +30,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Entities
+import java.security.GeneralSecurityException
 import java.text.SimpleDateFormat
 import java.util.Base64
 import java.util.Locale
@@ -189,7 +190,11 @@ class WtrLab : HttpSource() {
             }.toString().toRequestBody(JSON_TYPE)
             val readerHeaders = headers.newBuilder().set("Referer", baseUrl + chapter.url).add("Accept", "application/json").build()
             val result = client.newCall(POST("$baseUrl/api/reader/get", readerHeaders, body)).await()
-                .use { response -> runCatching { json.decodeFromString<Reader>(response.body.string()) }.getOrNull() }
+                .use { response ->
+                    // Asking for the other translation would only add to what the site is limiting
+                    if (response.code == 429) throw Exception("WTR-LAB is limiting requests. Wait a minute, then try again.")
+                    runCatching { json.decodeFromString<Reader>(response.body.string()) }.getOrNull()
+                }
             if (result == null || result.success == false) {
                 failures += "$mode: ${result?.error ?: result?.message ?: "unavailable"}"
                 continue
@@ -202,7 +207,7 @@ class WtrLab : HttpSource() {
             }
             val lines = when (val raw = content.body) {
                 is JsonArray -> raw.map { it.jsonPrimitive.contentOrNull.orEmpty() }
-                is JsonPrimitive -> machineTranslate(decrypt(raw.content, encryptionKey(chapter.url)))
+                is JsonPrimitive -> machineTranslate(decryptBody(raw.content, chapter.url))
                 else -> continue
             }
             val terms = content.glossary_data?.terms?.map { it.firstOrNull().orEmpty() }.orEmpty()
@@ -265,6 +270,18 @@ class WtrLab : HttpSource() {
             if (at >= 0) return code.substring(at + KEY_MARKER.length, at + KEY_MARKER.length + 32).also { encryptionKey = it }
         }
         throw Exception("Could not find the chapter key")
+    }
+
+    private suspend fun decryptBody(encrypted: String, chapterUrl: String): List<String> {
+        val known = encryptionKey
+        return try {
+            decrypt(encrypted, encryptionKey(chapterUrl))
+        } catch (e: GeneralSecurityException) {
+            // The key changes when the site is updated: look it up once more if it was an earlier chapter's
+            if (known == null) throw e
+            encryptionKey = null
+            decrypt(encrypted, encryptionKey(chapterUrl))
+        }
     }
 
     /** AES-GCM, sent as "arr:" or "str:" then iv:tag:ciphertext in base64; "arr:" holds a JSON list of lines. */
