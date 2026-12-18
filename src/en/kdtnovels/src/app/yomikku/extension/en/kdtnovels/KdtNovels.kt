@@ -2,8 +2,6 @@ package app.yomikku.extension.en.kdtnovels
 
 import app.yomikku.lib.lnfilters.LnFilters
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.POST
-import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
@@ -15,7 +13,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,11 +72,15 @@ class KdtNovels : HttpSource() {
 
     private fun cardsParse(response: Response): MangasPage {
         val document = response.asJsoup()
-        val novels = document.select("a.group[href^=/series/]").map { card ->
+        val novels = document.select("a.group[href^=/series/]").mapNotNull { card ->
             val heading = card.selectFirst("h3")
+            // A card the page streams in later has no heading yet, only its cover.
+            val name = heading?.attr("title")?.ifBlank { null } ?: heading?.text()?.ifBlank { null }
+                ?: card.selectFirst("img")?.attr("alt")?.trim()?.ifEmpty { null }
+                ?: return@mapNotNull null
             SManga.create().apply {
                 url = card.attr("href")
-                title = heading?.attr("title")?.ifBlank { null } ?: heading?.text().orEmpty()
+                title = name
                 thumbnail_url = card.selectFirst("img")?.absUrl("src")
             }
         }
@@ -165,53 +166,18 @@ class KdtNovels : HttpSource() {
 
     // Text
 
-    // The chapter page no longer holds the text: its script opens a reader session (a `kdt_reader` cookie, about 15
-    // minutes, kept by the cookie jar) and loads the chapter as JSON, which is what this does too.
-    @Volatile
-    private var sessionRenewAt = 0L
-
+    // The page's HTML doesn't hold the text: its script asks the site's reader API for it, which refuses anything but
+    // the page in a browser. So the page is opened in a WebView and read once its script has filled the text in.
     override suspend fun getChapterText(chapter: SChapter): String {
-        val slug = chapter.url.trim('/')
-        val chapterUrl = "$baseUrl/$slug/"
-        val readerHeaders = headersBuilder()
-            .set("Referer", chapterUrl)
-            .set("Sec-Fetch-Site", "same-origin")
-            .set("Sec-Fetch-Mode", "cors")
-            .set("Sec-Fetch-Dest", "empty")
-            .build()
-        if (System.currentTimeMillis() >= sessionRenewAt) {
-            val sessionHeaders = readerHeaders.newBuilder()
-                .set("Origin", baseUrl)
-                .set("x-kdt-reader-bootstrap", "1")
-                .build()
-            client.newCall(POST("$baseUrl/api/reader/session/", sessionHeaders)).awaitSuccess().close()
-            sessionRenewAt = System.currentTimeMillis() + SESSION_MS
-        }
-        val request = GET("$baseUrl/api/reader/chapter/$slug/", readerHeaders.newBuilder().set("Accept", "application/json").build())
-        val data = client.newCall(request).await().use { response ->
-            val body = runCatching { json.parseToJsonElement(response.body.string()) as? JsonObject }.getOrNull()
-            if (!response.isSuccessful) {
-                sessionRenewAt = 0L
-                throw Exception(body?.string("message") ?: "HTTP error ${response.code}")
-            }
-            body ?: throw Exception("No chapter text found")
-        }
-        if (data["read_limit"]?.jsonPrimitive?.booleanOrNull == true) {
-            throw Exception(
-                data.string("read_limit_message")
-                    ?: "KDT Novels limits how many chapters you can read. Sign in on the site to read more.",
-            )
-        }
-        // No text for locked chapters
-        val html = data.string("content_html")
-            ?: throw Exception("This chapter is locked. Unlock it on KDT Novels to read it.")
+        val chapterUrl = baseUrl + chapter.url
+        val html = ChapterPage(headers["User-Agent"]).read(chapterUrl, READ_CHAPTER)
+            ?: throw Exception("The chapter didn't load. Open it in WebView, then try again.")
+        if (html.startsWith(LOCKED)) throw Exception("This chapter is locked. Unlock it on KDT Novels to read it.")
         return cleanText(Jsoup.parseBodyFragment(html, chapterUrl).body())
     }
 
-    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-
     private fun cleanText(content: Element): String {
-        content.select("script, style, noscript").remove()
+        content.select("script, style, noscript, template, button, svg, form, input, select, textarea, iframe").remove()
         // Illustrations are placeholders the site's script swaps for images.
         content.select(".kdt-ilus[data-ilus]").forEach { placeholder ->
             val src = placeholder.absUrl("data-ilus")
@@ -221,7 +187,18 @@ class KdtNovels : HttpSource() {
     }
 
     companion object {
-        private const val SESSION_MS = 10 * 60 * 1000L
+        private const val LOCKED = "locked:"
+
+        // The chapter's HTML once it has text or an illustration, "locked:" for a locked chapter, null until either
+        private val READ_CHAPTER = """
+            (function () {
+                var box = document.querySelector('article.reader-content');
+                if (box && (box.querySelector('[data-ilus], img') || box.innerText.trim().length >= 20)) {
+                    return box.innerHTML;
+                }
+                return /This chapter is locked/i.test(document.body ? document.body.innerText : '') ? '$LOCKED' : null;
+            })()
+        """.trimIndent()
         private val FLIGHT_PUSH = Regex("""self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")]\)""")
     }
 }

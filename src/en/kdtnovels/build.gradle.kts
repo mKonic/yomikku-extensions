@@ -5,7 +5,7 @@ plugins {
 yomikku {
     name = "KDT Novels"
     className = ".KdtNovels"
-    versionCode = 2
+    versionCode = 3
     source(name = "KDT Novels", lang = "en", baseUrl = "https://kdtnovels.net")
 }
 
