@@ -53,6 +53,8 @@ class WtrLab : HttpSource() {
     override val lang = "en"
     override val supportsLatest = true
 
+    private val chapterRequests = ChapterRequests()
+
     private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -189,12 +191,11 @@ class WtrLab : HttpSource() {
                 put("force_retry", false)
             }.toString().toRequestBody(JSON_TYPE)
             val readerHeaders = headers.newBuilder().set("Referer", baseUrl + chapter.url).add("Accept", "application/json").build()
-            val result = client.newCall(POST("$baseUrl/api/reader/get", readerHeaders, body)).await()
-                .use { response ->
-                    // Asking for the other translation would only add to what the site is limiting
-                    if (response.code == 429) throw Exception("WTR-LAB is limiting requests. Wait a minute, then try again.")
-                    runCatching { json.decodeFromString<Reader>(response.body.string()) }.getOrNull()
-                }
+            val result = chapterRequests.fetch {
+                client.newCall(POST("$baseUrl/api/reader/get", readerHeaders, body)).await()
+            }.use { response ->
+                runCatching { json.decodeFromString<Reader>(response.body.string()) }.getOrNull()
+            }
             if (result == null || result.success == false) {
                 failures += "$mode: ${result?.error ?: result?.message ?: "unavailable"}"
                 continue
