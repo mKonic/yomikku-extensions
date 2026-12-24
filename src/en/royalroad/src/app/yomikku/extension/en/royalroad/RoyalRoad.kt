@@ -12,7 +12,6 @@ import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -70,35 +69,28 @@ class RoyalRoad : HttpSource() {
 
     private fun novelsParse(response: Response): MangasPage {
         val document = response.asJsoup()
-        val novels = document.select(".fiction-list-item").mapNotNull { item ->
-            val link = item.selectFirst(".fiction-title a[href]") ?: return@mapNotNull null
+        val novels = RoyalRoadPages.novels(document).map { novel ->
             SManga.create().apply {
-                setUrlWithoutDomain(link.absUrl("href"))
-                title = link.text().trim()
-                thumbnail_url = item.selectFirst("img")?.absUrl("src")
+                url = novel.path
+                title = novel.title
+                thumbnail_url = novel.cover
             }
         }
         val page = response.request.url.queryParameter("page")?.toIntOrNull() ?: 1
-        val hasNext = document.select("ul.pagination a[href]")
-            .any { it.absUrl("href").toHttpUrlOrNull()?.queryParameter("page") == "${page + 1}" }
-        return MangasPage(novels, hasNext)
+        return MangasPage(novels, RoyalRoadPages.hasPage(document, page + 1))
     }
 
     // Details
 
     override fun mangaDetailsParse(response: Response): SManga {
-        val document = response.asJsoup()
+        val details = RoyalRoadPages.details(response.asJsoup())
         return SManga.create().apply {
-            title = document.selectFirst("h1")?.text()?.trim().orEmpty()
-            author = document.selectFirst(".fic-header a[href^='/profile/']")?.text()?.trim()
-            thumbnail_url = document.selectFirst("img.thumbnail")?.absUrl("src")
-            genre = document.select("span.tags a").joinToString { it.text().trim() }.ifEmpty { null }
-            description = document.selectFirst("div.description")?.let { summary ->
-                summary.select("p").map { it.wholeText().trim() }.filter { it.isNotEmpty() }
-                    .ifEmpty { listOf(summary.text().trim()) }
-                    .joinToString("\n\n")
-            }
-            val labels = document.select(".fiction-info span.label-sm").map { it.text().trim().uppercase() }
+            title = details.title
+            author = details.author
+            thumbnail_url = details.cover
+            genre = details.genres.joinToString().ifEmpty { null }
+            description = details.description
+            val labels = details.labels
             status = when {
                 "ONGOING" in labels -> SManga.ONGOING
                 "COMPLETED" in labels -> SManga.COMPLETED
@@ -128,23 +120,7 @@ class RoyalRoad : HttpSource() {
 
     // Text
 
-    override fun chapterTextParse(response: Response): String {
-        val document = response.asJsoup()
-        // Paragraphs of a class the page hides with its own stylesheet say the chapter was stolen from Royal Road.
-        val hidden = document.select("style").mapNotNull { HIDDEN_CLASS.find(it.data())?.groupValues?.get(1) }
-        val content = document.selectFirst(".chapter-content") ?: throw Exception("No chapter text found")
-        hidden.forEach { document.select(".$it").remove() }
-        // Author notes come before or after the chapter; keep them where they are, set apart.
-        val parts = document.select(".author-note-portlet, .chapter-content").map { part ->
-            if (part === content) {
-                part.html()
-            } else {
-                part.select(".portlet-title").remove()
-                "<blockquote>${part.selectFirst(".portlet-body")?.html() ?: part.html()}</blockquote>"
-            }
-        }
-        return parts.filter { it.isNotBlank() }.joinToString("<hr>")
-    }
+    override fun chapterTextParse(response: Response): String = RoyalRoadPages.chapterText(response.asJsoup())
 
     @Serializable
     private class ChapterEntry(
@@ -157,7 +133,6 @@ class RoyalRoad : HttpSource() {
 
     companion object {
         private val CHAPTERS = Regex("""window\.chapters\s*=\s*(\[.*?]);""")
-        private val HIDDEN_CLASS = Regex("""\.([\w-]+)\s*\{[^}]*display:\s*none""")
         private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
