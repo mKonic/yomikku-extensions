@@ -211,7 +211,7 @@ class WtrLab : HttpSource() {
                 is JsonPrimitive -> machineTranslate(decryptBody(raw.content, chapter.url))
                 else -> continue
             }
-            val terms = content.glossary_data?.terms?.map { it.firstOrNull().orEmpty() }.orEmpty()
+            val terms = content.glossary_data?.terms?.map(::glossaryText).orEmpty()
             fun String.resolved() = resolveTokens(this).let { text ->
                 if (terms.isEmpty()) text else GLOSSARY.replace(text) { terms.getOrNull(it.groupValues[1].toInt()) ?: it.value }
             }
@@ -267,8 +267,10 @@ class WtrLab : HttpSource() {
         val scripts = page.select("script[src]").map { it.attr("src") }.filter { it.startsWith("/_next/") }.distinct()
         for (src in scripts) {
             val code = client.newCall(GET(baseUrl + src, headers)).awaitSuccess().use { it.body.string() }
-            val at = code.indexOf(KEY_MARKER)
-            if (at >= 0) return code.substring(at + KEY_MARKER.length, at + KEY_MARKER.length + 32).also { encryptionKey = it }
+            findChapterKey(code)?.let { key ->
+                encryptionKey = key
+                return key
+            }
         }
         throw Exception("Could not find the chapter key")
     }
@@ -383,7 +385,7 @@ class WtrLab : HttpSource() {
     private class ChapterList(val chapters: List<ChapterEntry> = emptyList())
 
     @Serializable
-    private class Glossary(val terms: List<List<String>> = emptyList())
+    private class Glossary(val terms: List<JsonElement> = emptyList())
 
     @Suppress("PropertyName")
     @Serializable
@@ -417,7 +419,6 @@ class WtrLab : HttpSource() {
         private const val FINDER_PAGE = 10
         private const val CHAPTER_BATCH = 500
         private val MODES = listOf("ai", "web")
-        private const val KEY_MARKER = "TextEncoder().encode(\""
         private const val TRANSLATE_URL = "https://translate-pa.googleapis.com/v1/translateHtml"
 
         // The public key Google's own website translation widget uses, as the site's reader does.

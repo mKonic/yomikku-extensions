@@ -5,7 +5,7 @@ plugins {
 yomikku {
     name = "WTR-LAB"
     className = ".WtrLab"
-    versionCode = 4
+    versionCode = 5
     source(name = "WTR-LAB", lang = "en", baseUrl = "https://wtr-lab.com")
 }
 
@@ -15,5 +15,6 @@ dependencies {
     implementation(project(":lib:lnfilters"))
     testImplementation(libs.coroutines.core)
     testImplementation(libs.okhttp)
+    testImplementation(libs.serialization.json)
     testImplementation("junit:junit:4.13.2")
 }
